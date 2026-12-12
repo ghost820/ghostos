@@ -3,10 +3,26 @@
 version = 4
 
 [[package]]
+name = "conquer-once"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d008a441c0f269f36ca13712528069a86a3e60dffee1d98b976eb3b0b2160b4"
+dependencies = [
+ "conquer-util",
+]
+
+[[package]]
+name = "conquer-util"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e763eef8846b13b380f37dfecda401770b0ca4e56e95170237bd7c25c7db3582"
+
+[[package]]
 name = "game"
 version = "0.1.0"
-source = "git+https://github.com/ghost820/game.git#1eef4cd5c533a6c625a60a8a598a00a0ef4a8ad8"
+source = "git+https://github.com/ghost820/game.git#9354f2508acf13e5feb1b0d941a50ead1b8fad27"
 dependencies = [
+ "conquer-once",
  "libm",
 ]
 

@@ -3,6 +3,7 @@
 use core::arch::asm;
 use core::time::Duration;
 
+pub mod debug;
 pub mod input;
 
 pub const SYSCALL_INTERRUPT_VECTOR: u8 = 0x80;

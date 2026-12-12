@@ -5,7 +5,7 @@ use core::panic::PanicInfo;
 use core::ptr;
 use core::time::Duration;
 
-use game::{self, Framebuffer, State};
+use game::{self, Framebuffer, State, println};
 
 const FRAME_TIME: f64 = 1.0 / 30.0;
 
@@ -20,6 +20,8 @@ static mut BUFFER: [u8; FRAMEBUFFER_BYTE_LEN] = [0u8; FRAMEBUFFER_BYTE_LEN];
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start(framebuffer: *mut u8) -> ! {
+    game::logger::init(ghostos_syscall::debug::print);
+
     let game_state = HEAP_ADDR as *mut State;
 
     unsafe {
@@ -27,6 +29,10 @@ pub extern "C" fn _start(framebuffer: *mut u8) -> ! {
     }
 
     let game_state = unsafe { &mut *game_state };
+
+    game::profiling::calibrate(ghostos_syscall::time_now, |deadline| {
+        ghostos_syscall::sleep_until(deadline);
+    });
 
     let mut deadline = ghostos_syscall::time_now();
     let frame_time = Duration::from_secs_f64(FRAME_TIME);
@@ -45,7 +51,7 @@ pub extern "C" fn _start(framebuffer: *mut u8) -> ! {
         deadline += frame_time;
         if !ghostos_syscall::sleep_until(deadline) {
             #[cfg(debug_assertions)]
-            game::println!("Game: FPS drop");
+            println!("Game: FPS drop");
         }
 
         // TODO: Volatile?
@@ -58,48 +64,9 @@ pub extern "C" fn _start(framebuffer: *mut u8) -> ! {
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
-    game::println!("{}", info);
+    ghostos_syscall::debug::print(format_args!("{}\n", info));
 
     loop {
         core::hint::spin_loop();
     }
-}
-
-//
-// TODO: Temporary debug
-//
-
-use core::fmt::{self, Write};
-
-struct DebugWriter;
-
-impl Write for DebugWriter {
-    fn write_str(&mut self, s: &str) -> fmt::Result {
-        for byte in s.bytes() {
-            ghostos_syscall::debug_log_byte(byte);
-        }
-
-        Ok(())
-    }
-}
-
-pub fn _print(args: fmt::Arguments) {
-    DebugWriter.write_fmt(args).unwrap();
-}
-
-#[macro_export]
-macro_rules! print {
-    ($($arg:tt)*) => {
-        $crate::_print(format_args!($($arg)*))
-    };
-}
-
-#[macro_export]
-macro_rules! println {
-    () => {
-        $crate::print!("\n")
-    };
-    ($($arg:tt)*) => {
-        $crate::print!("{}\n", format_args!($($arg)*))
-    };
 }

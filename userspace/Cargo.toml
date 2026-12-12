@@ -9,6 +9,9 @@ members = [
 [workspace.package]
 edition = "2024"
 
+[profile.dev]
+opt-level = 3
+
 [workspace.dependencies]
 ghostos-userspace-build = { path = "build-support" }
 ghostos-syscall = { path = "libs/syscall" }
