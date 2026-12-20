@@ -92,6 +92,8 @@ impl Process {
 
         let mut context = UserContext::new(entry_point, stack_pointer);
         context.rdi = framebuffer_address.as_u64();
+        context.rsi = USER_HEAP_ADDR as u64;
+        context.rdx = heap_size as u64;
 
         Ok(Self {
             state: ProcessState::Ready,

@@ -20,7 +20,7 @@ checksum = "e763eef8846b13b380f37dfecda401770b0ca4e56e95170237bd7c25c7db3582"
 [[package]]
 name = "game"
 version = "0.1.0"
-source = "git+https://github.com/ghost820/game.git#9354f2508acf13e5feb1b0d941a50ead1b8fad27"
+source = "git+https://github.com/ghost820/game.git#5a138122d024b9671ad57327bd2210b2c630c393"
 dependencies = [
  "conquer-once",
  "libm",
