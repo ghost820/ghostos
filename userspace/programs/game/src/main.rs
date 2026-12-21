@@ -7,6 +7,10 @@ use core::ptr;
 use core::slice;
 use core::time::Duration;
 
+use ghostos_syscall::input::{KeyCode, MouseButton};
+
+use game::input::{ButtonState, Input};
+use game::math::Vec2;
 use game::memory::MemoryArena;
 use game::{self, Framebuffer, State, println};
 
@@ -48,6 +52,8 @@ unsafe extern "C" fn _start(framebuffer: *mut u8, heap: *mut u8, heap_size: usiz
 
     println!("Arena capacity: {} bytes", arena.remaining());
 
+    let mut input = Input::default();
+
     game::profiling::calibrate(ghostos_syscall::time_now, |deadline| {
         ghostos_syscall::sleep_until(deadline);
     });
@@ -64,7 +70,9 @@ unsafe extern "C" fn _start(framebuffer: *mut u8, heap: *mut u8, heap_size: usiz
             unsafe { &mut BUFFER },
         );
 
-        game::update_and_render(game_state, &arena, game_buffer, FRAME_TIME as f32);
+        update_input(&mut input, FRAME_TIME as f32);
+
+        game::update_and_render(game_state, &arena, game_buffer, &input);
 
         deadline += frame_time;
         if !ghostos_syscall::sleep_until(deadline) {
@@ -87,4 +95,41 @@ fn panic(info: &PanicInfo) -> ! {
     loop {
         core::hint::spin_loop();
     }
+}
+
+fn update_input(input: &mut Input, dt: f32) {
+    let snapshot = ghostos_syscall::input_state();
+    let keyboard = snapshot.keyboard();
+    let mouse = snapshot.mouse();
+
+    input.dt = dt;
+
+    let controller = &mut input.controller;
+
+    for (button, key) in [
+        (&mut controller.w, KeyCode::W),
+        (&mut controller.a, KeyCode::A),
+        (&mut controller.s, KeyCode::S),
+        (&mut controller.d, KeyCode::D),
+        (&mut controller.q, KeyCode::Q),
+        (&mut controller.e, KeyCode::E),
+        (&mut controller.arrow_up, KeyCode::ArrowUp),
+        (&mut controller.arrow_left, KeyCode::ArrowLeft),
+        (&mut controller.arrow_down, KeyCode::ArrowDown),
+        (&mut controller.arrow_right, KeyCode::ArrowRight),
+        (&mut controller.enter, KeyCode::Return),
+        (&mut controller.escape, KeyCode::Escape),
+    ] {
+        update_button(button, keyboard.is_down(key));
+    }
+
+    input.mouse.position = Vec2::new(mouse.x() as f32, mouse.y() as f32);
+
+    update_button(&mut input.mouse.left, mouse.is_down(MouseButton::Left));
+    update_button(&mut input.mouse.right, mouse.is_down(MouseButton::Right));
+}
+
+fn update_button(button: &mut ButtonState, down: bool) {
+    button.half_transition_count = u32::from(button.ended_down != down);
+    button.ended_down = down;
 }
