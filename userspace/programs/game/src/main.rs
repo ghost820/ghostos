@@ -23,7 +23,9 @@ const FRAMEBUFFER_HEIGHT: usize = 720;
 const FRAMEBUFFER_BPP: usize = 3;
 const FRAMEBUFFER_BYTE_LEN: usize = FRAMEBUFFER_WIDTH * FRAMEBUFFER_HEIGHT * FRAMEBUFFER_BPP;
 
-static mut BUFFER: [u8; FRAMEBUFFER_BYTE_LEN] = [0u8; FRAMEBUFFER_BYTE_LEN];
+const BACKBUFFER_SIZE: usize = FRAMEBUFFER_WIDTH * FRAMEBUFFER_HEIGHT;
+
+static mut BUFFER: [u32; BACKBUFFER_SIZE] = [0; BACKBUFFER_SIZE];
 
 #[unsafe(no_mangle)]
 unsafe extern "C" fn _start(framebuffer: *mut u8, heap: *mut u8, heap_size: usize) -> ! {
@@ -63,12 +65,9 @@ unsafe extern "C" fn _start(framebuffer: *mut u8, heap: *mut u8, heap_size: usiz
 
     loop {
         #[allow(static_mut_refs)]
-        let game_buffer = Framebuffer::new(
-            FRAMEBUFFER_WIDTH,
-            FRAMEBUFFER_HEIGHT,
-            FRAMEBUFFER_BPP,
-            unsafe { &mut BUFFER },
-        );
+        let game_buffer = Framebuffer::new(FRAMEBUFFER_WIDTH, FRAMEBUFFER_HEIGHT, unsafe {
+            &mut BUFFER
+        });
 
         update_input(&mut input, FRAME_TIME as f32);
 
@@ -83,7 +82,15 @@ unsafe extern "C" fn _start(framebuffer: *mut u8, heap: *mut u8, heap_size: usiz
         // TODO: Volatile?
         #[allow(static_mut_refs)]
         unsafe {
-            ptr::copy_nonoverlapping(BUFFER.as_ptr(), framebuffer, FRAMEBUFFER_BYTE_LEN);
+            for (index, pixel) in BUFFER.iter().enumerate() {
+                let bytes = pixel.to_le_bytes();
+
+                ptr::copy_nonoverlapping(
+                    bytes.as_ptr(),
+                    framebuffer.add(index * FRAMEBUFFER_BPP),
+                    FRAMEBUFFER_BPP,
+                );
+            }
         }
     }
 }
